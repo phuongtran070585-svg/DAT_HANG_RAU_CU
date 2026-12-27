@@ -264,6 +264,7 @@ load();
 if(KH && KTEN){const sh=$("shop");sh.value=KTEN;sh.readOnly=true;sh.tabIndex=-1;sh.onfocus=()=>sh.blur();sh.style.pointerEvents="none";sh.style.background="#e3eae4";sh.style.webkitTextFillColor="#1d2a20";sh.style.color="#1d2a20";sh.setAttribute("aria-readonly","true");const nt=document.createElement("div");nt.style.cssText="font-size:13px;color:#667;margin-top:4px";nt.textContent="Tên cửa hàng đã được nhà cung cấp cài sẵn.";sh.insertAdjacentElement("afterend",nt)}
 render();
 loadCatalog();
+(function(){const v=document.createElement('div');v.id='ver';v.style.cssText='text-align:center;font-size:12px;color:#8a948c;padding:18px 0 90px';v.textContent='Phiên bản trang: 27/12 - khóa tên khách v2'+(KH?(' - mã khách '+KH):'');document.body.appendChild(v)})();
 </script>
 </body>
 </html>
