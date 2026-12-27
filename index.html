@@ -261,7 +261,7 @@ const tt=$("toTop");
 window.addEventListener("scroll",()=>{tt.classList.toggle("show",window.scrollY>400)},{passive:true});
 tt.addEventListener("click",()=>window.scrollTo(0,0));
 load();
-if(KH && KTEN){const sh=$("shop");sh.value=KTEN;sh.readOnly=true;sh.style.background="#eef3ee";sh.style.color="#1d2a20";sh.setAttribute("aria-readonly","true");const nt=document.createElement("div");nt.style.cssText="font-size:13px;color:#667;margin-top:4px";nt.textContent="Tên cửa hàng đã được nhà cung cấp cài sẵn.";sh.insertAdjacentElement("afterend",nt)}
+if(KH && KTEN){const sh=$("shop");sh.value=KTEN;sh.readOnly=true;sh.tabIndex=-1;sh.onfocus=()=>sh.blur();sh.style.pointerEvents="none";sh.style.background="#e3eae4";sh.style.webkitTextFillColor="#1d2a20";sh.style.color="#1d2a20";sh.setAttribute("aria-readonly","true");const nt=document.createElement("div");nt.style.cssText="font-size:13px;color:#667;margin-top:4px";nt.textContent="Tên cửa hàng đã được nhà cung cấp cài sẵn.";sh.insertAdjacentElement("afterend",nt)}
 render();
 loadCatalog();
 </script>
