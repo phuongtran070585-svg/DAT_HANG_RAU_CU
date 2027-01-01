@@ -5,6 +5,14 @@
 <title>Đặt hàng rau củ quả</title>
 <meta name="claude:search" content="Biểu mẫu đặt hàng rau củ quả, thực phẩm khô và vật dụng bếp cho cửa hàng, nhà hàng. Khách nhập thông tin cửa hàng, tìm và chọn số lượng từng mặt hàng rồi gửi đơn qua Zalo hoặc tin nhắn. Giao diện sáng tối, dùng được trên điện thoại.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f7d46">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Đặt hàng">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-dat-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-dat.png">
+<link rel="manifest" href="manifest-dat.webmanifest" id="mfl">
 <style>
 :root{--bg:#f6f7f4;--card:#fff;--tx:#1d2a20;--mut:#66726a;--bd:#dfe4dc;--ac:#2f7d46;--act:#fff;--sel:#eaf5ec;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a16;--card:#1d251f;--tx:#e8efe9;--mut:#9aa89d;--bd:#2f3a32;--ac:#4cae67;--act:#0d1a10;--sel:#223326}}
@@ -58,6 +66,8 @@ button.warn{background:#d33;color:#fff;border-color:#d33}
 <main>
 <div class="top"><h1>🥬 Đặt hàng rau củ quả</h1><button id="newo" class="alt">TẠO ĐƠN MỚI</button></div>
 <p class="sub">Điền thông tin cửa hàng, chọn mặt hàng và số lượng, rồi bấm “Xem &amp; gửi đơn”.</p>
+<div class="card" id="inst" style="display:none;padding:10px 12px"><div id="insttx" style="font-size:14px"></div>
+<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button id="instgo" style="display:none;padding:8px 12px;font-size:14px">Cài biểu tượng lên màn hình</button><button id="insthide" class="alt" style="padding:8px 12px;font-size:14px">Ẩn</button></div></div>
 
 <section class="card">
 <h2>Thông tin cửa hàng</h2>
@@ -195,9 +205,14 @@ function check(){
   if(!Object.keys(state).length && !$("extra").value.trim()) return "Vui lòng chọn ít nhất một mặt hàng.";
   return "";
 }
+const IN_ZALO=/Zalo/i.test(navigator.userAgent||"");
+function withTimeout(p,ms){return Promise.race([p,new Promise(r=>setTimeout(()=>r("timeout"),ms))])}
 async function copyTxt(t){
-  try{await navigator.clipboard.writeText(t);return true}catch(e){}
-  try{const m=$("msg");m.removeAttribute("readonly");m.focus();m.select();const ok=document.execCommand("copy");m.setAttribute("readonly","");return ok}catch(e){return false}
+  // Cách 1 (chạy ngay, hợp với trình duyệt nhỏ của Zalo và Android): chọn chữ trong khung rồi lệnh copy
+  try{const m=$("msg");m.focus();m.select();try{m.setSelectionRange(0,t.length)}catch(e){}const ok=document.execCommand("copy");try{m.blur()}catch(e){}if(ok)return true}catch(e){}
+  // Cách 2: Clipboard API, có giới hạn thời gian để không bị treo
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){const r=await withTimeout(navigator.clipboard.writeText(t).then(()=>true,()=>false),1500);return r===true}}catch(e){}
+  return false;
 }
 $("go").onclick=()=>{
   const e=check(); $("err").textContent=e; if(e) return;
@@ -235,6 +250,7 @@ function showDirect(x){
   if(DEBUG&&s!=="ok") m+=" [chi tiết: "+(x.code||x.why||"")+"]";
   el.textContent=m;
 }
+if(IN_ZALO) $("zhint").textContent+=" Bạn đang mở trong Zalo: hãy bấm Chia sẻ hoặc Sao chép, rồi dán vào khung chat Zalo để gửi.";
 if(ORDER_ENDPOINT) $("zhint").textContent+=" Đơn cũng được gửi thẳng cho nhà cung cấp khi bạn bấm nút Chia sẻ hoặc Sao chép.";
 $("copy").onclick=async()=>{
   const t=$("msg").value; sendDirect(t).then(showDirect);
@@ -242,8 +258,15 @@ $("copy").onclick=async()=>{
 };
 $("share").onclick=async()=>{
   const t=$("msg").value; sendDirect(t).then(showDirect);
-  if(navigator.share){try{await navigator.share({title:"Đơn đặt hàng",text:t});$("ok").textContent="Đã mở chia sẻ.";return}catch(e){if(e&&e.name==="AbortError")return}}
-  $("ok").textContent=(await copyTxt(t))?"Đã sao chép đơn. Hãy dán vào Zalo hoặc tin nhắn để gửi.":"Hãy sao chép nội dung trong khung trên rồi gửi.";
+  // Luôn sao chép trước để chắc chắn có nội dung dán được, kể cả khi bảng chia sẻ không hiện
+  const copied=await copyTxt(t);
+  const okMsg="Đã sao chép đơn. Hãy dán vào Zalo hoặc tin nhắn để gửi.";
+  const failMsg="Hãy bấm giữ vào khung trên, chọn tất cả rồi sao chép để gửi.";
+  if(IN_ZALO||!navigator.share){$("ok").textContent=copied?okMsg:failMsg;return}
+  $("ok").textContent=copied?(okMsg+" (Nếu thấy bảng chia sẻ, bạn có thể chọn Zalo ở đó.)"):"";
+  try{
+    navigator.share({title:"Đơn đặt hàng",text:t}).then(()=>{$("ok").textContent="Đã mở chia sẻ."},e=>{if(e&&e.name==="AbortError")return;$("ok").textContent=copied?okMsg:failMsg});
+  }catch(e){$("ok").textContent=copied?okMsg:failMsg}
 };
 let nt;
 $("newo").onclick=()=>{
@@ -265,6 +288,41 @@ if(KH && KTEN){const sh=$("shop");sh.value=KTEN;sh.readOnly=true;sh.tabIndex=-1;
 render();
 loadCatalog();
 (function(){const v=document.createElement('div');v.id='ver';v.style.cssText='text-align:center;font-size:12px;color:#8a948c;padding:18px 0 90px';v.textContent='Phiên bản trang: 27/12 - khóa tên khách v2'+(KH?(' - mã khách '+KH):'');document.body.appendChild(v)})();
+
+// ---- Biểu tượng trên màn hình điện thoại (cài như ứng dụng) ----
+(function(){
+  try{
+    var u=new URL(location.href);u.hash='';
+    var base=new URL('./',location.href).href;
+    // Manifest riêng cho từng link khách: mở từ biểu tượng sẽ vào đúng link đặt hàng của khách đó
+    var m={name:'Đặt hàng rau củ quả',short_name:'Đặt hàng',id:u.href,start_url:u.href,scope:base,display:'standalone',orientation:'portrait',background_color:'#f6f7f4',theme_color:'#2f7d46',lang:'vi',
+      icons:[{src:base+'icon-dat-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:base+'icon-dat-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+    var lk=document.getElementById('mfl');
+    if(lk&&window.Blob&&window.URL&&URL.createObjectURL)lk.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));
+  }catch(e){}
+  try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+  var box=$('inst'),tx=$('insttx'),go=$('instgo'),deferred=null;
+  try{if(localStorage.getItem('instHide')==='1')return}catch(e){}
+  var standalone=false;try{standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}catch(e){}
+  if(standalone)return;
+  var ua=navigator.userAgent||'';
+  var ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  var android=/Android/i.test(ua);
+  function show(t){tx.textContent=t;box.style.display=''}
+  $('insthide').onclick=function(){box.style.display='none';try{localStorage.setItem('instHide','1')}catch(e){}};
+  if(IN_ZALO){show('Muốn có biểu tượng đặt hàng trên màn hình điện thoại? Hãy mở trang này bằng Safari hoặc Chrome (bấm nút ⋯ ở góc, chọn Mở bằng trình duyệt), rồi thêm vào màn hình chính.');return}
+  if(ios){show('Để có biểu tượng trên màn hình: bấm nút Chia sẻ (ô vuông có mũi tên lên) ở thanh Safari, chọn Thêm vào Màn hình chính, rồi bấm Thêm.');return}
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();deferred=e;show('Cài biểu tượng đặt hàng lên màn hình điện thoại để mở nhanh lần sau.');go.style.display='';
+  });
+  go.onclick=function(){
+    if(!deferred)return;
+    deferred.prompt();
+    try{deferred.userChoice.then(function(){deferred=null;box.style.display='none'})}catch(e){}
+  };
+  window.addEventListener('appinstalled',function(){box.style.display='none'});
+  if(android)setTimeout(function(){if(!deferred&&box.style.display==='none')show('Để có biểu tượng trên màn hình: bấm nút ⋮ của Chrome, chọn Thêm vào màn hình chính (hoặc Cài đặt ứng dụng).')},2500);
+})();
 </script>
 </body>
 </html>

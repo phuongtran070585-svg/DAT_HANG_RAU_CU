@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>HHP Soạn hàng</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HHP Soạn hàng">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1e6a7a">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-soan-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-soan.png">
+<link rel="manifest" href="manifest-soan.webmanifest">
+<style>
+html,body{margin:0;height:100%;background:#f6f7f4;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2a20}
+iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#f6f7f4}
+.msg{padding:24px}
+</style>
+</head>
+<body>
+<script>
+// Dán link bản triển khai dành cho nhân viên (kết thúc bằng /exec) vào giữa hai dấu ngoặc kép bên dưới
+var APP_URL = "https://script.google.com/macros/s/AKfycbx9j24muWDNgx5E8nQz9LiBN_XJR7rJJX0Wgm43fOeMvMbUoVLjhVATxTYPg6R19TbC/exec";
+
+if (APP_URL.indexOf("https://script.google.com/") !== 0) {
+  document.body.innerHTML = '<div class="msg"><b>Chưa cài đặt link ứng dụng.</b><br>Hãy mở file này, thay dòng DAN_LINK_EXEC_CUA_NHAN_VIEN_VAO_DAY bằng link bản triển khai dành cho nhân viên (bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec).</div>';
+} else {
+  var f = document.createElement("iframe");
+  f.src = APP_URL;
+  f.setAttribute("title", "HHP Soạn hàng");
+  f.setAttribute("allow", "clipboard-write; web-share");
+  document.body.appendChild(f);
+}
+try { if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
+</script>
+</body>
+</html>
